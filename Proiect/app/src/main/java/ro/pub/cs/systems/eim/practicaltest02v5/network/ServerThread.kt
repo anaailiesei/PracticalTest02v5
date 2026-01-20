@@ -1,0 +1,46 @@
+package ro.pub.cs.systems.eim.myapplication.network
+
+import android.util.Log
+import android.widget.EditText
+import ro.pub.cs.systems.eim.practicaltest02v1.general.Constants
+import java.io.IOException
+import java.net.InetAddress
+import java.net.ServerSocket
+
+class ServerThread(private val serverTextEditText: EditText, private val port: Int) : Thread() {
+    private var isRunning = false
+
+    private var serverSocket: ServerSocket? = null
+
+    fun startServer() {
+        isRunning = true
+        start()
+        Log.v(Constants.TAG, "startServer() method was invoked")
+    }
+
+    fun stopServer() {
+        isRunning = false
+        try {
+            serverSocket!!.close()
+        } catch (ioException: IOException) {
+            Log.e(Constants.TAG, "An exception has occurred: " + ioException.message)
+        }
+        Log.v(Constants.TAG, "stopServer() method was invoked")
+    }
+
+    override fun run() {
+        try {
+            serverSocket = ServerSocket(Constants.SERVER_PORT, 50, InetAddress.getByName(Constants.SERVER_HOST))
+            Log.v(Constants.TAG, "Server bound to ${serverSocket!!.inetAddress} : ${serverSocket!!.localPort}")
+            val map : HashMap<String, Pair<String, Int>> = HashMap()
+            while (isRunning) {
+                val socket = serverSocket!!.accept()
+                Log.v(Constants.TAG, "accept()-ed: " + socket.inetAddress)
+                val communicationThread = CommunicationThread(socket, map)
+                communicationThread.start()
+            }
+        } catch (ioException: IOException) {
+            Log.e(Constants.TAG, "An exception has occurred: " + ioException.message)
+        }
+    }
+}
